@@ -2,36 +2,54 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Http\Request;
-use Carbon\Carbon;
-use Hash;
-use DB;
+use App\Support\PersonName;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Traits\HasRoles;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    /** @use HasFactory<\Database\Factories\UserFactory> */
+    use HasFactory, Notifiable, HasRoles;
+    use SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
-    protected $table = 'users'; // Specify the table name if it's not pluralized
-
     protected $fillable = [
-        'last_login', // Ensure this is included
+        'acct_nr',
+        'rank_id',
+        'lname',
+        'fname',
+        'mname',
+        'qual',
+        'badge',
+        'gender',
+        'bdate',
+        'phone',
+        'status',
+        'email',
+        'password',
+        'office_id',
+        'theme_preference',
+        'current_session_id',
+        'google2fa_secret',
+        'google2fa_enabled',
     ];
-
 
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'password',
@@ -39,62 +57,193 @@ class User extends Authenticatable
     ];
 
     /**
-     * The attributes that should be cast.
+     * Get the attributes that should be cast.
      *
-     * @var array<string, string>
+     * @return array<string, string>
      */
-    protected $casts = [
-        'email_verified_at' => 'datetime',
-    ];
-
-    /** generate id */
-    protected static function boot()
+    protected function casts(): array
     {
-        parent::boot();
+        return [
+            'email_verified_at' => 'datetime',
+            'bdate' => 'date',
+            'password' => 'hashed',
+        ];
+    }
 
-        self::creating(function ($model) {
-            $latestUser = self::orderBy('user_id', 'desc')->first();
-            $nextID = $latestUser ? intval(substr($latestUser->user_id, 3)) + 1 : 1;
-            $model->user_id = 'KH-' . sprintf("%04d", $nextID);
+    /**
+     * Get the office the user belongs to.
+     */
+    public function office(): BelongsTo
+    {
+        return $this->belongsTo(Office::class);
+    }
 
-            // Ensure the user_id is unique
-            while (self::where('user_id', $model->user_id)->exists()) {
-                $nextID++;
-                $model->user_id = 'KH-' . sprintf("%04d", $nextID);
+    /**
+     * Get the rank of the user.
+     */
+    public function rank(): BelongsTo
+    {
+        return $this->belongsTo(Rank::class);
+    }
+
+    /*
+     * Names are stored in title case whatever the capitalization typed (see App\Support\PersonName).
+     */
+    public function setFnameAttribute($value): void
+    {
+        $this->attributes['fname'] = PersonName::normalize($value);
+    }
+
+    public function setMnameAttribute($value): void
+    {
+        $this->attributes['mname'] = PersonName::normalize($value);
+    }
+
+    public function setLnameAttribute($value): void
+    {
+        $this->attributes['lname'] = PersonName::normalize($value);
+    }
+
+    public function setQualAttribute($value): void
+    {
+        $this->attributes['qual'] = PersonName::normalize($value);
+    }
+
+    /**
+     * Officers (rank 9 and up) have their names displayed in UPPERCASE; everyone else in title case.
+     * This only affects display; the stored value stays in title case.
+     */
+    public function usesUppercaseNames(): bool
+    {
+        return (int) $this->rank_id > 8;
+    }
+
+    public function getDisplayFnameAttribute(): string
+    {
+        return PersonName::display($this->fname, $this->usesUppercaseNames());
+    }
+
+    public function getDisplayMnameAttribute(): string
+    {
+        return PersonName::display($this->mname, $this->usesUppercaseNames());
+    }
+
+    public function getDisplayLnameAttribute(): string
+    {
+        return PersonName::display($this->lname, $this->usesUppercaseNames());
+    }
+
+    public function getDisplayQualAttribute(): string
+    {
+        return PersonName::display($this->qual, $this->usesUppercaseNames());
+    }
+
+    /**
+     * Rank code exactly as stored in the ranks table, e.g. "PCOL", "1LT".
+     */
+    public function getRankCodeAttribute(): ?string
+    {
+        return $this->rank?->code;
+    }
+
+    /**
+     * Full name for display, e.g. "Juan Santos Dela Cruz Jr" or, for officers, "JUAN SANTOS DELA CRUZ JR".
+     */
+    public function getNameAttribute(): string
+    {
+        $parts = array_filter([$this->display_fname, $this->display_mname, $this->display_lname, $this->display_qual]);
+        return implode(' ', $parts);
+    }
+
+    /**
+     * Set the name attribute (for backward compatibility).
+     * Splits the name and sets fname and lname.
+     */
+    public function setNameAttribute($value): void
+    {
+        $parts = explode(' ', (string) $value, 2);
+        $this->fname = $parts[0] ?? '';
+        $this->lname = $parts[1] ?? '';
+    }
+
+    /**
+     * The uploaded avatar if there is one, otherwise the rank/gender default.
+     */
+    public function getAvatarUrlAttribute(): string
+    {
+        $path = $this->uploadedAvatarPath();
+
+        // asset() rather than Storage::url() so the link follows the host/port the site is opened on.
+        return $path ? asset('storage/' . $path) : $this->default_avatar_url;
+    }
+
+    /**
+     * Relative path of the uploaded avatar on the public disk, or null when none is set or the file is missing.
+     */
+    public function uploadedAvatarPath(): ?string
+    {
+        $path = trim((string) $this->avatar);
+
+        return $path !== '' && Storage::disk('public')->exists($path) ? $path : null;
+    }
+
+    /**
+     * Avatar by rank group (NUP: rank 1, PNCO: ranks 2-8, PCO: rank 9 and up) and gender.
+     * Falls back to a generic avatar when the rank or gender is not set.
+     */
+    public function getDefaultAvatarUrlAttribute(): string
+    {
+        $suffix = match ($this->gender) {
+            'Male'   => 'He',
+            'Female' => 'She',
+            default  => null,
+        };
+
+        $rankId = (int) $this->rank_id;
+
+        $group = match (true) {
+            $rankId < 1   => null,
+            $rankId === 1 => 'NUP',
+            $rankId < 9   => 'PNCO',
+            default       => 'PCO',
+        };
+
+        $file = $group && $suffix ? "{$group}_{$suffix}.png" : 'Default.png';
+
+        return asset("assets/img/profiles/{$file}");
+    }
+
+    /**
+     * Rank code, last name and initials, e.g. "PMSG DELA CRUZ, JA".
+     * Roy: trim(condition, true, false) if no fname and mname display only the RANK + LNAME
+     */
+    public function getDisplayNameAttribute(): string
+    {
+        $initials = mb_strtoupper(mb_substr((string) $this->fname, 0, 1) . mb_substr((string) $this->mname, 0, 1));
+    
+        $namePart = trim(implode(' ', array_filter([$this->rank_code, $this->display_lname])));
+    
+        return trim($initials !== '' ? "{$namePart}, {$initials}" : $namePart);
+    }
+
+    /**
+     * Highest role as a label: Super Admin, Admin, Editor or User.
+     */
+    public function getRoleLabelAttribute(): string
+    {
+        $roles = $this->getRoleNames()->map(fn($role) => strtolower($role));
+
+        foreach (['super admin', 'admin', 'editor', 'user'] as $role) {
+            if ($roles->contains($role)) {
+                return ucwords($role);
             }
-        });
-    }
-
-    /** Insert New Users */
-    public function saveNewuser(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'name'      => 'required|string|max:255',
-            'email'     => 'required|string|email|max:255|unique:users,email',
-            'password'  => 'required|string|min:8|confirmed',
-        ], [
-            'email.unique' => 'This email is already registered. Please use another.',
-        ]);
-
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput()->with('error', 'Please fix the errors below.');
         }
 
-        try {
-            $todayDate = Carbon::now()->toDayDateTimeString();
-            $save             = new User;
-            $save->name       = $request->name;
-            $save->avatar     = $request->image;
-            $save->email      = $request->email;
-            $save->join_date  = $todayDate;
-            $save->role_name  = 'User';
-            $save->status     = 'Active';
-            $save->password   = Hash::make($request->password);
-            $save->save();
-            return redirect('login')->with('success', 'Account created successfully :)');
-        } catch (\Exception $e) {
-            \Log::error($e);
-            return redirect()->back()->with('error', 'Failed to Create Account. Please try again.');
-        }
+        return 'User';
     }
+
+ 
+
+
+
 }

@@ -1,0 +1,222 @@
+/* Applicant DMS additions: sidebar (config-driven), portal pages, documents. Loaded after style.css. */
+
+/* Keep the longer logo wordmark readable on auth pages and in the header. */
+.login-wrapper .login-content .login-logo {
+    max-width: 300px;
+}
+.login-wrapper .login-content .login-logo img {
+    width: 100%;
+    height: auto;
+}
+.header .header-left .logo img {
+    width: auto;
+    height: 48px;
+    max-width: 210px;
+}
+
+/* Show the full login artwork, including the title, instead of cropping it. */
+.login-wrapper .login-img {
+    height: 100vh;
+    background: #1b2850;
+    overflow: hidden;
+}
+.login-wrapper .login-img img {
+    width: 100%;
+    height: 100vh;
+    object-fit: contain;
+    object-position: center;
+    background: #1b2850;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar .sidebar-menu > ul > li.menu-heading { margin-bottom: 0; padding: 14px 15px 6px; }
+.sidebar .sidebar-menu .menu-heading span {
+    font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #919eab;
+}
+.sidebar .sidebar-menu .menu-icon { width: 18px; min-width: 18px; text-align: center; font-size: 15px; color: #637381; }
+.sidebar .sidebar-menu > ul > li > a:hover .menu-icon,
+.sidebar .sidebar-menu > ul > li > a.active .menu-icon { color: #fff; }
+.sidebar .sidebar-menu a:focus-visible { outline: 2px solid #ff9f43; outline-offset: 2px; }
+
+/* A third level (not used yet, but supported by the menu builder) */
+.sidebar .sidebar-menu > ul > li.submenu ul li.submenu > a { position: relative; padding-right: 30px; }
+.sidebar .sidebar-menu > ul > li.submenu ul li.submenu > a .menu-arrow {
+    position: absolute; right: 12px; top: 8px; font-size: 14px; line-height: 14px; transition: transform .2s ease;
+}
+.sidebar .sidebar-menu > ul > li.submenu ul li.submenu > a .menu-arrow::before { content: "\f105"; font-weight: 900; font-family: "Font Awesome 5 Free"; }
+.sidebar .sidebar-menu > ul > li.submenu ul li.submenu > a.subdrop .menu-arrow { transform: rotate(90deg); }
+.sidebar .sidebar-menu > ul > li.submenu ul li.submenu > ul { padding: 0 0 0 14px; background: transparent; }
+
+/* Collapsed (mini) sidebar: headings would be unreadable, so only show them when it expands. */
+.mini-sidebar:not(.expand-menu) .sidebar .sidebar-menu .menu-heading { padding: 6px 0; text-align: center; }
+.mini-sidebar:not(.expand-menu) .sidebar .sidebar-menu .menu-heading span { display: none; }
+.mini-sidebar:not(.expand-menu) .sidebar .sidebar-menu .menu-heading::after {
+    content: ""; display: block; height: 1px; margin: 0 8px; background: var(--border-color, #e2e2e2);
+}
+
+[data-theme="dark"] .sidebar .sidebar-menu > ul > li > a span,
+[data-theme="dark"] .sidebar .sidebar-menu .menu-icon { color: #b6bdc6; }
+[data-theme="dark"] .sidebar .sidebar-menu > ul > li > a:hover span,
+[data-theme="dark"] .sidebar .sidebar-menu > ul > li > a.active span { color: #fff; }
+[data-theme="dark"] .sidebar .sidebar-menu > ul > li.submenu ul { background: #22262d; }
+[data-theme="dark"] .sidebar .sidebar-menu > ul > li.submenu ul li a { color: #d7dbe0; }
+[data-theme="dark"] .sidebar .sidebar-menu > ul > li.submenu ul li a.active { color: #ff9f43; }
+[data-theme="dark"] .sidebar .sidebar-menu > ul > li.submenu ul li a.active::after { background: #ff9f43; border-color: #ff9f43; }
+[data-theme="dark"] .sidebar .sidebar-menu > ul > li > a img { filter: brightness(0) invert(.8); }
+[data-theme="dark"] .sidebar .sidebar-menu .menu-heading span { color: #8a8f98; }
+
+/* ---------- Page elements shared by both portals ---------- */
+.dms-muted { color: #6c727c; }
+[data-theme="dark"] .dms-muted { color: #9aa1ab; }
+.dms-stat { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 8px; background: var(--surface-bg, #fff); border: 1px solid var(--border-color, #e2e2e2); height: 100%; }
+.dms-stat .icon { width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; flex: 0 0 46px; }
+.dms-stat h3 { margin: 0; font-size: 26px; font-weight: 700; }
+.dms-stat span.label { font-size: 13px; color: #6c727c; }
+[data-theme="dark"] .dms-stat span.label { color: #9aa1ab; }
+.bg-dms-blue { background: #2c7be5; } .bg-dms-orange { background: #ff9f43; } .bg-dms-green { background: #28c76f; } .bg-dms-purple { background: #7367f0; }
+
+.dms-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.dms-pill.draft { background: #e9ecef; color: #495057; }
+.dms-pill.published { background: #d4f5e2; color: #0d7a3f; }
+.dms-pill.closed { background: #ffe8cc; color: #a85b00; }
+.dms-pill.archived { background: #e2e3ff; color: #4b4fa8; }
+.dms-pill.expired { background: #ffe0e0; color: #b02a2a; }
+.dms-pill.ok { background: #d4f5e2; color: #0d7a3f; }
+.dms-pill.warn { background: #fff0d4; color: #a85b00; }
+
+.dms-prewrap { white-space: pre-line; }
+.dms-doc-card { border: 1px solid var(--border-color, #e2e2e2); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; background: var(--surface-bg, #fff); }
+.dms-doc-file { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px dashed var(--border-color, #e2e2e2); flex-wrap: wrap; }
+.dms-doc-file:first-of-type { border-top: 0; }
+.dms-doc-file .name { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.dms-pdf-frame { width: 100%; height: 75vh; min-height: 420px; border: 1px solid var(--border-color, #e2e2e2); border-radius: 6px; background: #fff; }
+.dms-privacy-box { max-height: 220px; overflow-y: auto; border: 1px solid #dfe3e8; border-radius: 6px; padding: 12px; font-size: 13px; background: #fafbfe; color: #212b36; }
+
+/* Privacy consent on registration: look like a button before it is ticked.
+   The login theme stretches every .form-login input to a blank 40px bar, which hid the unchecked box. */
+.login-wrapper .login-content .form-login .dms-consent-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 12px 14px;
+    border: 2px solid #ff9f43;
+    border-radius: 6px;
+    background: #fff8f1;
+    color: #212b36;
+    cursor: pointer;
+    font-weight: 500;
+    line-height: 1.4;
+    position: relative;
+}
+.login-wrapper .login-content .form-login .dms-consent-toggle:hover {
+    background: #ffedd9;
+}
+.login-wrapper .login-content .form-login .dms-consent-toggle:focus-within {
+    outline: 2px solid #1b2850;
+    outline-offset: 2px;
+}
+.login-wrapper .login-content .form-login input.dms-consent-input,
+.login-wrapper .login-content .form-login input.dms-consent-input:focus {
+    position: absolute;
+    opacity: 0;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    appearance: none;
+    pointer-events: none;
+}
+.dms-consent-box {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border: 2px solid #ff9f43;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 159, 67, 0.15);
+}
+.dms-consent-text { flex: 1 1 auto; }
+.dms-consent-input:checked + .dms-consent-box {
+    background: #ff9f43 url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10l3 3l6-6'/%3e%3c/svg%3e") center / 14px 14px no-repeat;
+    border-color: #ff9f43;
+}
+.login-wrapper .login-content .form-login .dms-consent-toggle:has(.dms-consent-input:checked) {
+    background: #ff9f43;
+    border-color: #ff9f43;
+    color: #fff;
+}
+.login-wrapper .login-content .form-login .dms-consent-toggle:has(.dms-consent-input:checked) .dms-consent-box {
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23ff9f43' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10l3 3l6-6'/%3e%3c/svg%3e");
+    border-color: #fff;
+}
+.dms-recovery-codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-family: monospace; font-size: 17px; letter-spacing: 1px; }
+.dms-recovery-codes span { padding: 8px 10px; background: #f4f6f8; color: #212b36; border-radius: 6px; text-align: center; }
+.dms-steps { counter-reset: step; list-style: none; padding: 0; }
+.dms-steps li { counter-increment: step; position: relative; padding: 0 0 14px 40px; }
+.dms-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: #1b2850; color: #fff; text-align: center; line-height: 28px; font-weight: 700; font-size: 14px; }
+.dms-auth-wide .login-userset { max-width: 560px; }
+.dms-pagination nav > div:first-child { display: none; }
+[data-theme="dark"] .dms-doc-card, [data-theme="dark"] .dms-stat { background: var(--surface-bg); }
+
+.dms-flash { padding: 18px 24px 0 276px; }
+.mini-sidebar .dms-flash { padding-left: 104px; }
+@media (max-width: 991.98px) {
+    .dms-flash, .mini-sidebar .dms-flash { padding: 18px 16px 0; }
+}
+[data-theme="dark"] .dms-flash .alert { border-color: var(--border-color); }
+
+/* Applicants list: keep the enable/disable switch aligned with the action buttons. */
+.dms-account-toggle .status-toggle { margin: 0; }
+.dms-account-toggle .checktoggle { margin-left: 0; }
+
+/* Job position document checklist: keep Include/Required easy to tick and untick after create. */
+#document-checklist input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    vertical-align: middle;
+}
+#document-checklist label {
+    cursor: pointer;
+}
+
+/* Searchable station dropdown on the job position form, and location dropdowns on the applicant profile */
+.js-station-search + .select2-container .select2-selection--single,
+.js-location-search + .select2-container .select2-selection--single {
+    height: 40px;
+    border: 1px solid #dbe0e6;
+    border-radius: 5px;
+}
+.js-station-search + .select2-container .select2-selection--single .select2-selection__rendered,
+.js-location-search + .select2-container .select2-selection--single .select2-selection__rendered {
+    line-height: 38px;
+    padding-left: 15px;
+    color: #637381;
+}
+.js-station-search + .select2-container .select2-selection--single .select2-selection__arrow,
+.js-location-search + .select2-container .select2-selection--single .select2-selection__arrow {
+    height: 38px;
+}
+.js-station-search + .select2-container .select2-selection--single .select2-selection__placeholder,
+.js-location-search + .select2-container .select2-selection--single .select2-selection__placeholder {
+    color: #98a2b3;
+}
+.js-station-search.select2-hidden-accessible,
+.js-location-search.select2-hidden-accessible {
+    position: absolute !important;
+}
+[data-theme="dark"] .js-station-search + .select2-container .select2-selection--single,
+[data-theme="dark"] .js-location-search + .select2-container .select2-selection--single {
+    background-color: var(--surface-bg);
+    border-color: var(--border-color);
+}
+[data-theme="dark"] .js-station-search + .select2-container .select2-selection--single .select2-selection__rendered,
+[data-theme="dark"] .js-location-search + .select2-container .select2-selection--single .select2-selection__rendered {
+    color: var(--text-color);
+}
+

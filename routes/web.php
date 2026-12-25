@@ -2,21 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 
+// Public landing page: applicants and HR personnel each go to their own sign-in.
 Route::get('/', function () {
-    return view('auth.login');
-});
-
-Route::group(['middleware'=>'auth'],function()
-{
-    Route::get('home',function()
-    {
-        return view('dashboard.home');
-    });
-    Route::get('home',function()
-    {
-        return view('dashboard.home');
-    });
-});
+    return view('welcome');
+})->name('welcome');
 
 Auth::routes();
 
@@ -29,7 +18,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Auth'],function()
         Route::get('/logout', 'logout')->name('logout');
         Route::get('logout/page', 'logoutPage')->name('logout/page');
     });
-
+Route::middleware(['auth:web', 'second'])->group(function () {
+    
+});
     // ------------------------------ register ----------------------------------//
     Route::controller(RegisterController::class)->group(function () {
         Route::get('/register', 'register')->name('register');
@@ -38,65 +29,45 @@ Route::group(['namespace' => 'App\Http\Controllers\Auth'],function()
 
     // ----------------------------- forget password ----------------------------//
     Route::controller(ForgotPasswordController::class)->group(function () {
-        Route::get('forget-password', 'getEmail')->name('forget-password');
-        Route::post('forget-password', 'postEmail')->name('forget-password');    
+        Route::get('forget-password', 'showLinkRequestForm')->name('forget-password');
+        Route::post('forget-password', 'sendResetLinkEmail');
     });
 
     // ----------------------------- reset password -----------------------------//
     Route::controller(ResetPasswordController::class)->group(function () {
-        Route::get('reset-password/{token}', 'getPassword');
-        Route::post('reset-password', 'updatePassword');    
+        Route::get('reset-password/{token}', 'showResetForm');
+        Route::post('reset-password', 'reset');
+    });
+
+    // ----------------------------- 2FA setup / verify -----------------------//
+    Route::middleware('auth:web')->controller(TwoFactorController::class)->group(function () {
+        Route::get('2fa/setup', 'show')->name('2fa/setup');
+        Route::post('2fa/enable', 'enable')->name('2fa/enable');
+        Route::post('2fa/disable', 'disable')->name('2fa/disable');
+        Route::get('2fa/verify', 'showVerifyForm')->name('2fa/verify');
+        Route::post('2fa/verify', 'verify')->name('2fa/verify.post');
     });
 });
 
 Route::group(['namespace' => 'App\Http\Controllers'],function()
 {
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth:web', '2fa'])->group(function () {
         // --------------------- main dashboard ------------------//
         Route::controller(HomeController::class)->group(function () {
             Route::get('/home', 'index')->name('home');
             Route::get('profile', 'profile')->name('profile');
+            Route::get('settings', 'settings')->name('settings');
+            Route::put('profile', 'updateProfile')->name('profile/update');
+            Route::post('profile/theme', 'updateTheme')->name('profile/theme');
+            Route::post('profile/avatar', 'updateAvatar')->name('profile/avatar');
+            Route::delete('profile/avatar', 'removeAvatar')->name('profile/avatar.remove');
         });
     });
 
-    // ------------------------ Product ------------------------//
-    Route::middleware('auth')->prefix('product')->group(function () {
-        Route::controller(ProductController::class)->group(function () {
-            Route::get('list', 'list')->name('product/list');
-            Route::get('add', 'add')->name('product/add');
-            Route::get('categorylist', 'categoryList')->name('product/categorylist');
-            Route::get('addcategory', 'addCategory')->name('product/addcategory');
-            Route::get('subcategorylist', 'subCategoryList')->name('product/subcategorylist');
-            Route::get('subaddcategory', 'subAddCategory')->name('product/subaddcategory');
-            Route::get('brandlist', 'brandList')->name('product/brandlist');
-            Route::get('addbrand', 'addBrand')->name('product/addbrand');
-            Route::get('importproduct', 'importProduct')->name('product/importproduct');
-            Route::get('barcode', 'barcode')->name('product/barcode');
-        });
-    });
 
-    // ------------------------ Sales ---------------------------//
-    Route::middleware('auth')->prefix('sales')->group(function () {
-        Route::controller(SalesController::class)->group(function () {
-            Route::get('list', 'list')->name('sales/list');
-            Route::get('returnlist', 'returnList')->name('sales/returnlist');
-            Route::get('return', 'return')->name('sales/return');
-            Route::get('details', 'details')->name('sales/details');
-            Route::get('edit', 'edit')->name('sales/edit');
-        });
-    });
-    
-    // ------------------------ Expenses ------------------------//
-    Route::middleware('auth')->prefix('expenses')->group(function () {
-        Route::controller(ExpensesController::class)->group(function () {
-            Route::get('list', 'list')->name('expenses/list');
-            Route::get('create', 'create')->name('expenses/create');
-            Route::get('category', 'category')->name('expenses/category');
-        });
-    });
 
     // ------------------------ Transfer ------------------------//
-    Route::middleware('auth')->prefix('transfer')->group(function () {
+    Route::middleware(['auth:web', '2fa'])->prefix('transfer')->group(function () {
         Route::controller(TransferController::class)->group(function () {
             Route::get('list', 'list')->name('transfer/list');
             Route::get('add', 'add')->name('transfer/add');
@@ -104,7 +75,7 @@ Route::group(['namespace' => 'App\Http\Controllers'],function()
         });
     });
     // ------------------------ Application ------------------------//
-    Route::middleware('auth')->prefix('application')->group(function () {
+    Route::middleware(['auth:web', '2fa'])->prefix('application')->group(function () {
         Route::controller(ApplicationController::class)->group(function () {
             Route::get('chat', 'chat')->name('application/chat');
             Route::get('calendar', 'calendar')->name('application/calendar');
@@ -112,14 +83,20 @@ Route::group(['namespace' => 'App\Http\Controllers'],function()
         });
     });
     // ------------------------- User -----------------------------//
-    Route::middleware('auth')->prefix('user')->group(function () {
+    Route::middleware(['auth:web', '2fa'])->prefix('user')->group(function () {
         Route::controller(UserController::class)->group(function () {
-            Route::get('list', 'list')->name('user/list');
-            Route::get('new', 'new')->name('user/new');
+            // Each action needs its Spatie permission (the sidebar hides what the user cannot do).
+            Route::get('list', 'list')->middleware('permission:view user')->name('user/list');
+            Route::get('new', 'new')->middleware('permission:create user')->name('user/new');
+            Route::post('/', 'store')->middleware('permission:create user')->name('user/store');
+            Route::get('{user}', 'show')->middleware('permission:view user')->name('user/show');
+            Route::get('{user}/edit', 'edit')->middleware('permission:edit user')->name('user/edit');
+            Route::put('{user}', 'update')->middleware('permission:edit user')->name('user/update');
+            Route::delete('{user}', 'destroy')->middleware('permission:delete user')->name('user/destroy');
         });
     });
     // ----------------------- Settings ----------------------------//
-    Route::middleware('auth')->prefix('setting')->group(function () {
+    Route::middleware(['auth:web', '2fa'])->prefix('setting')->group(function () {
         Route::controller(SettingsController::class)->group(function () {
             Route::get('general', 'general')->name('setting/general');
             Route::get('email', 'email')->name('setting/email');

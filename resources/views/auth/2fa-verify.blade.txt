@@ -1,0 +1,42 @@
+{{-- resources/views/auth/2fa-verify.blade.php --}}
+@extends('layouts.master')
+
+@section('content')
+<div class="page-wrapper">
+    <div class="content">
+        <div class="page-header">
+            <div class="page-title">
+                <h4>Enter Verification Code</h4>
+                <h6>Open Google Authenticator to get your code</h6>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body text-center">
+
+                @if ($errors->any())
+                    <div class="alert alert-danger">
+                        {{ $errors->first('one_time_password') }}
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('2fa/verify.post') }}" class="mx-auto" style="max-width: 300px;">
+                    @csrf
+                    <div class="mb-3">
+                        <input type="text"
+                               name="one_time_password"
+                               class="form-control text-center"
+                               placeholder="Enter 6-digit code"
+                               maxlength="6"
+                               autocomplete="one-time-code"
+                               required
+                               autofocus>
+                    </div>
+                    <button type="submit" class="btn btn-added w-100">Verify</button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+@endsection

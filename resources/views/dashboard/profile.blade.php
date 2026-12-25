@@ -5,88 +5,150 @@
         <div class="content">
             <div class="page-header">
                 <div class="page-title">
-                    <h4>Profile</h4>
-                    <h6>User Profile</h6>
+                    <h4>My Profile</h4>
+                    <h6>View your personal information</h6>
                 </div>
             </div>
 
             <div class="card">
                 <div class="card-body">
-                    <div class="profile-set">
-                        <div class="profile-head">
+                    <div class="d-flex align-items-center flex-wrap gap-3 pb-3 mb-4 border-bottom">
+                        <img src="{{ $user->avatar_url }}" alt="avatar" class="profile-avatar" id="avatarPreview"
+                            data-current-src="{{ $user->avatar_url }}">
+                        <div class="me-auto">
+                            <h4 class="mb-1">{{ $user->display_name }}</h4>
+                            <span class="text-muted">{{ $user->role_label }}</span>
                         </div>
-                        <div class="profile-top">
-                            <div class="profile-content">
-                                <div class="profile-contentimg">
-                                    <img src="{{ asset('assets/img/profiles/avator1.jpg') }}" alt="img" id="blah">
-                                    <div class="profileupload">
-                                        <input type="file" id="imgInp">
-                                        <a href="javascript:void(0);">
-                                            <img src="{{ asset('assets/img/icons/edit-set.svg') }}" alt="img">
-                                        </a>
-                                    </div>
-                                </div>
-                                <div class="profile-contentname">
-                                    <h2>StarCode Kh</h2>
-                                    <h4>Updates Your Photo and Personal Details.</h4>
-                                </div>
-                            </div>
-                            <div class="ms-auto">
-                                <a href="javascript:void(0);" class="btn btn-submit me-2">Save</a>
-                                <a href="javascript:void(0);" class="btn btn-cancel">Cancel</a>
-                            </div>
+
+                        {{-- AVATAR UPLOAD / REMOVE --}}
+                        <div class="avatar-actions">
+                            <form method="POST" action="{{ route('profile/avatar') }}" enctype="multipart/form-data" class="d-flex flex-wrap align-items-center gap-2">
+                                @csrf
+                                <input type="file" name="avatar" id="avatarInput" class="d-none" accept="image/jpeg,image/png,image/gif,image/webp">
+                                <label for="avatarInput" class="btn btn-outline-primary btn-sm mb-0">
+                                    <i class="fas fa-camera me-1"></i>{{ $user->uploadedAvatarPath() ? 'Change Photo' : 'Upload Photo' }}
+                                </label>
+                                <button type="submit" class="btn btn-primary btn-sm d-none" id="avatarSaveButton">
+                                    <i class="fas fa-save me-1"></i>Save Photo
+                                </button>
+                                <button type="button" class="btn btn-light btn-sm d-none" id="avatarCancelButton">Cancel</button>
+                                @if ($user->uploadedAvatarPath())
+                                    <button type="submit" form="avatarRemoveForm" class="btn btn-outline-danger btn-sm" id="avatarRemoveButton">
+                                        <i class="fas fa-trash-alt me-1"></i>Remove Photo
+                                    </button>
+                                @endif
+                            </form>
+                            @if ($user->uploadedAvatarPath())
+                                <form method="POST" action="{{ route('profile/avatar.remove') }}" id="avatarRemoveForm"
+                                    onsubmit="return confirm('Remove your photo? Your default avatar will be shown instead.');">
+                                    @csrf
+                                    @method('DELETE')
+                                </form>
+                            @endif
+                            <small class="text-muted d-block mt-1" id="avatarHint">JPG, PNG, GIF or WEBP, up to 2 MB.</small>
+                            @error('avatar', 'avatar') <small class="text-danger d-block">{{ $message }}</small> @enderror
                         </div>
                     </div>
+
+                    {{-- READ-ONLY DETAILS (maintained by administrators in User Management) --}}
+                    <h5 class="mb-3">Personal Information</h5>
                     <div class="row">
-                        <div class="col-lg-6 col-sm-12">
-                            <div class="form-group">
-                                <label>First Name</label>
-                                <input type="text" placeholder="William">
-                            </div>
-                        </div>
-                        <div class="col-lg-6 col-sm-12">
-                            <div class="form-group">
-                                <label>Last Name</label>
-                                <input type="text" placeholder="Castilo">
-                            </div>
-                        </div>
-                        <div class="col-lg-6 col-sm-12">
-                            <div class="form-group">
-                                <label>Email</label>
-                                <input type="text" placeholder="william@example.com">
-                            </div>
-                        </div>
-                        <div class="col-lg-6 col-sm-12">
-                            <div class="form-group">
-                                <label>Phone</label>
-                                <input type="text" placeholder="+1452 876 5432">
-                            </div>
-                        </div>
-                        <div class="col-lg-6 col-sm-12">
-                            <div class="form-group">
-                                <label>User Name</label>
-                                <input type="text" placeholder="+1452 876 5432">
-                            </div>
-                        </div>
-                        <div class="col-lg-6 col-sm-12">
-                            <div class="form-group">
-                                <label>Password</label>
-                                <div class="pass-group">
-                                    <input type="password" class=" pass-input">
-                                    <span class="fas toggle-password fa-eye-slash"></span>
+                        @foreach ([
+                            'Account Number' => $user->acct_nr,
+                            'Rank'           => $user->rank_code,
+                            'Office'         => $user->office?->name,
+                            'First Name'     => $user->display_fname,
+                            'Middle Name'    => $user->display_mname,
+                            'Last Name'      => $user->display_lname,
+                            'Qualifier'      => $user->display_qual,
+                            'Badge'          => $user->badge,
+                            'Gender'         => $user->gender,
+                        ] as $label => $value)
+                            <div class="col-lg-4 col-sm-6 col-12">
+                                <div class="form-group">
+                                    <label>{{ $label }}</label>
+                                    <input type="text" value="{{ $value ?: '—' }}" readonly class="profile-readonly" tabindex="-1">
                                 </div>
                             </div>
-                        </div>
-                        <div class="col-12">
-                            <a href="javascript:void(0);" class="btn btn-submit me-2">Submit</a>
-                            <a href="javascript:void(0);" class="btn btn-cancel">Cancel</a>
-                        </div>
+                        @endforeach
                     </div>
+                    <p class="text-muted small mb-4">
+                        <i class="fas fa-info-circle me-1"></i> To correct these details, please contact an administrator.
+                    </p>
+
+                    
                 </div>
             </div>
         </div>
     </div>
     <!-- End Page-content -->
+
+    <style>
+        .profile-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .form-group input.profile-readonly {
+            background-color: #f5f6f8;
+            cursor: default;
+        }
+
+        [data-theme="dark"] .form-group input.profile-readonly {
+            background-color: rgba(255, 255, 255, .05);
+        }
+
+        /* The theme only styles text/password inputs; match the email field to them. */
+        .form-group input[type=email] {
+            border: 1px solid rgba(145, 158, 171, .32);
+            height: 40px;
+            width: 100%;
+            font-size: 14px;
+            font-weight: 500;
+            color: #637381;
+            padding: 0 15px;
+            border-radius: 5px;
+        }
+
+        .form-group input[type=email]:focus {
+            border-color: #ff9f43;
+            outline: none;
+        }
+    </style>
 @section('script')
+    <script>
+        $(function () {
+            var $preview = $('#avatarPreview');
+            var $input = $('#avatarInput');
+            var objectUrl = null;
+
+            function reset() {
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+                $input.val('');
+                $preview.attr('src', $preview.data('currentSrc'));
+                $('#avatarSaveButton, #avatarCancelButton').addClass('d-none');
+                $('#avatarRemoveButton').removeClass('d-none');
+                $('#avatarHint').text('JPG, PNG, GIF or WEBP, up to 2 MB.');
+            }
+
+            // Preview the chosen image before it is saved.
+            $input.on('change', function () {
+                var file = this.files && this.files[0];
+                if (!file) return reset();
+
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+                objectUrl = URL.createObjectURL(file);
+                $preview.attr('src', objectUrl);
+                $('#avatarSaveButton, #avatarCancelButton').removeClass('d-none');
+                $('#avatarRemoveButton').addClass('d-none');
+                $('#avatarHint').text('Preview of ' + file.name + '. Click “Save Photo” to keep it.');
+            });
+
+            $('#avatarCancelButton').on('click', reset);
+        });
+    </script>
 @endsection
 @endsection

@@ -13,23 +13,28 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->nullable();
-            $table->string('user_id')->nullable();
+            $table->string('acct_nr')->unique();
+            $table->string('fname');
+            $table->string('mname');
+            $table->string('lname');
             $table->string('email')->unique();
-            $table->string('join_date')->nullable();
-            $table->string('last_login')->nullable();
-            $table->string('phone_number')->nullable();
-            $table->string('status')->nullable();
-            $table->string('role_name')->nullable();
-            $table->string('avatar')->nullable();
-            $table->string('position')->nullable();
-            $table->string('department')->nullable();
-            $table->string('line_manager')->nullable();
-            $table->string('seconde_line_manager')->nullable();
+            $table->foreignId('office_id')->nullable()->constrained('offices')->onDelete('set null');
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->foreignId('rank_id')->constrained('ranks')->restrictOnDelete();
+            $table->string('qual')->nullable();
+            $table->string('badge')->nullable();
+            $table->string('gender')->nullable();
+            $table->date('bdate')->nullable();
+            $table->string('phone')->nullable();
+            $table->string('status')->nullable();
             $table->rememberToken();
+            $table->string('theme_preference', 20)->nullable();
+            $table->string('current_session_id')->nullable();
+            $table->string('google2fa_secret')->nullable();
+            $table->boolean('google2fa_enabled')->default(false);
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
